@@ -3,6 +3,8 @@
 from __future__ import annotations
 import io
 import logging
+import math
+import threading
 from dataclasses import dataclass
 from typing import Any
 
@@ -48,8 +50,13 @@ class PaddleOcrReader:
         self.use_gpu = use_gpu
         self.min_confidence = min_confidence
         self._engine = engine
+        self._lock = threading.RLock()
 
     def _get_engine(self) -> Any:
+        with self._lock:
+            return self._initialize_engine()
+
+    def _initialize_engine(self) -> Any:
         if self._engine is None:
             try:
                 from paddleocr import PaddleOCR  # type: ignore[import]
@@ -86,7 +93,8 @@ class PaddleOcrReader:
 
         engine = self._get_engine()
         try:
-            result = engine.ocr(img_np, cls=True)
+            with self._lock:
+                result = engine.ocr(img_np, cls=True)
         except Exception as exc:
             raise PaddleOcrError(f"PaddleOCR scan thất bại: {exc}") from exc
 
@@ -101,7 +109,8 @@ class PaddleOcrReader:
                 if not isinstance(text_score, (list, tuple)) or len(text_score) < 2:
                     continue
                 text, score = str(text_score[0]).strip(), float(text_score[1])
-                if text and score >= self.min_confidence:
+                if (text and math.isfinite(score) and self.min_confidence <= score <= 1
+                        and len(bbox) == 4 and all(len(p) == 2 and all(math.isfinite(float(n)) for n in p) for p in bbox)):
                     lines.append(
                         OcrLine(
                             text=text,

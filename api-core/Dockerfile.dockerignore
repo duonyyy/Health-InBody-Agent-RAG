@@ -1,0 +1,15 @@
+**
+!api-core/
+!api-core/src
+!api-core/src/**
+!api-core/entrypoint.sh
+!api-core/requirements.txt
+!api-core/pyproject.toml
+!shared
+!shared/**
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.egg-info
+**/build
+**/tests

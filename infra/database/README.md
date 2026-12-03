@@ -8,10 +8,17 @@ lại khi volume PostgreSQL đã có dữ liệu.
 ## Migration hiện hành
 
 ```text
-database/migrations/
-├── 20260815_01_p1_personalization.up.sql
-└── 20260815_01_p1_personalization.down.sql
+20260815_01_p1_personalization
+20260929_02_memory
+20261105_03_first_party_auth
+20261123_04_chat_task_idempotency
+20261125_05_auth_refresh_tokens
 ```
+
+Mỗi version có cặp `.up.sql`/`.down.sql` trong `migrations/`. Kiểm ledger và schema
+thật trước khi áp dụng; init.sql chỉ dành cho volume mới. Đặc biệt migration 04 bổ
+sung status/result/timestamps của chat task; thiếu nó thì async chat không chạy dù
+auth và kết nối DB vẫn hoạt động. Core readiness kiểm các cột task này.
 
 Migration P1 chạy trong transaction, idempotent cho thao tác `up`, ghi ledger
 `schema_migrations`, và có `down` để phục hồi schema P0. `down` làm mất dữ liệu
@@ -99,8 +106,8 @@ safety deterministic. Check-in không tự sửa profile, goal hoặc plan.
 
 ## ORM
 
-ORM tương ứng nằm tại `backend/src/persistence/models.py`; logic owner-scoped
-nằm tại `backend/src/persistence/personalization_service.py`. Không dùng
+ORM tương ứng nằm tại `api-core/src/bodywise_core/persistence/models.py`; logic owner-scoped
+nằm tại `api-core/src/bodywise_core/persistence/personalization_service.py`. Không dùng
 `Base.metadata.create_all()` để thay thế migration trên database đã có dữ liệu.
 
 ## Bộ nhớ Day17 — source 2026-09-29
@@ -108,5 +115,6 @@ nằm tại `backend/src/persistence/personalization_service.py`. Không dùng
 Migration `migrations/20260929_02_memory.up.sql` chạy sau P1, thêm `memory_facts`,
 `chat_tasks` và index retention. Chat session/message hiện hữu vẫn dùng tiếp.
 Down migration xóa hai bảng mới và dữ liệu trong chúng; cần backup trước rollback.
-ORM mới ở `backend/src/memory/models.py`; chưa chạy migration này trên database thật.
+ORM mới ở `api-core/src/bodywise_core/memory/models.py`; trạng thái theo từng deployment phải đối chiếu ledger.
+Local ngày 02/12/2026 đã bổ sung migration 04 sau backup; xem [báo cáo cải tạo](../../docs/reports/PROJECT_REHABILITATION_2026-12-02.md).
 Chi tiết [retention và triển khai](../../docs/implementation-roadmap/09-day17-memory-completion-2026-09-29.md).

@@ -1,7 +1,7 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { authenticateAccount } from '@/lib/api';
+import { authenticateAccount } from '@/lib/api/auth';
 import { BrandLogo } from '@/components/branding/BrandLogo';
 
 export default function AuthPanel({ onAuthenticated }: { onAuthenticated: () => void }) {

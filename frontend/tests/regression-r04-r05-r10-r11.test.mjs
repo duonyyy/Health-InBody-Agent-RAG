@@ -2,6 +2,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+test('BMI boundaries have no gaps between 22.9/23 and 24.9/25', async () => {
+  const { classifyBmiAsian, calculateBmi } = await import('../src/lib/classifiers.ts');
+  for (const [value, status] of [[18.49, 'warning'], [18.5, 'safe'], [22.95, 'safe'],
+    [23, 'warning'], [24.91, 'warning'], [24.99, 'warning'], [25, 'danger']]) {
+    assert.equal(classifyBmiAsian(value).status, status, `BMI ${value}`);
+  }
+  assert.equal(calculateBmi(72, 170), 24.91);
+});
+
+test('Manual measurement form does not prefill sample health metrics', async () => {
+  const React = await import('react');
+  const { renderToStaticMarkup } = await import('react-dom/server');
+  const { default: MeasurementForm } = await import('../src/components/inbody/MeasurementForm.tsx');
+  for (const height of [undefined, 170]) {
+    const html = renderToStaticMarkup(React.createElement(MeasurementForm, { onSave: async () => {}, defaultHeight: height }));
+    const inputs = [...html.matchAll(/<input\b[^>]*type="number"[^>]*>/g)].map(match => match[0]);
+    assert.equal(inputs.length, 6);
+    const values = inputs.map(input => input.match(/\bvalue="([^"]*)"/)?.[1] ?? '');
+    assert.deepEqual(values, [height === undefined ? '' : '170', '', '', '', '', '']);
+    assert.doesNotMatch(html, /Tính nhanh BMI:/);
+  }
+});
+
 // Helper to mock global fetch
 function mockFetch(handler) {
   const originalFetch = globalThis.fetch;
@@ -65,7 +88,7 @@ test('R04 - classifyVisceralFat distinguishes null/missing from level 0', async 
 });
 
 test('R04 - fetchInBodyMeasurements preserves nulls and retains partial records', async () => {
-  const { fetchInBodyMeasurements } = await import('../src/lib/api.ts');
+  const { fetchInBodyMeasurements } = await import('../src/lib/api/measurements.ts');
 
   const restore = mockFetch((url) => {
     if (url.includes('/me/measurements')) {
@@ -126,7 +149,7 @@ test('R04 - fetchInBodyMeasurements preserves nulls and retains partial records'
 // R05: Check-in Safety Result & Contract Alignment
 // =================================================================
 test('R05 - fetchCheckIns reads items array and retains safety_result and proper fields', async () => {
-  const { fetchCheckIns } = await import('../src/lib/api.ts');
+  const { fetchCheckIns } = await import('../src/lib/api/checkins.ts');
 
   const restore = mockFetch((url) => {
     if (url.includes('/me/check-ins')) {
@@ -173,7 +196,7 @@ test('R05 - fetchCheckIns reads items array and retains safety_result and proper
 });
 
 test('R05 - saveCheckIn sends proper fields and retains safety_result from response', async () => {
-  const { saveCheckIn } = await import('../src/lib/api.ts');
+  const { saveCheckIn } = await import('../src/lib/api/checkins.ts');
 
   let sentBody = null;
   const restore = mockFetch((url, options) => {
@@ -227,7 +250,8 @@ test('R05 - saveCheckIn sends proper fields and retains safety_result from respo
 // R10: Đọc đúng danh sách và xử lý đúng lỗi phiên
 // =================================================================
 test('R10 - fetchCheckIns: empty items is valid [], error codes throw ApiError', async () => {
-  const { fetchCheckIns, ApiError } = await import('../src/lib/api.ts');
+  const { fetchCheckIns } = await import('../src/lib/api/checkins.ts');
+  const { ApiError } = await import('../src/lib/api/client.ts');
 
   // Empty items -> []
   const restore1 = mockFetch(() => jsonResponse({ items: [] }));
@@ -291,7 +315,8 @@ test('R10 - fetchCheckIns: empty items is valid [], error codes throw ApiError',
 });
 
 test('R10 - fetchMemoryFacts: reads items, empty items is [], 401/403/malformed throw ApiError', async () => {
-  const { fetchMemoryFacts, ApiError } = await import('../src/lib/api.ts');
+  const { fetchMemoryFacts } = await import('../src/lib/api/memory.ts');
+  const { ApiError } = await import('../src/lib/api/client.ts');
 
   // Normal items
   const restore1 = mockFetch(() => jsonResponse({
@@ -357,7 +382,7 @@ test('R10 - fetchMemoryFacts: reads items, empty items is [], 401/403/malformed 
 // R11: Citations backend mapping & excerpt preservation
 // =================================================================
 test('R11 - sendChatMessageApi maps backend citations preserving excerpt, scores and IDs', async () => {
-  const { sendChatMessageApi } = await import('../src/lib/api.ts');
+  const { sendChatMessageApi } = await import('../src/lib/api/chat.ts');
 
   const restore = mockFetch((url) => {
     if (url.includes('/agent/answer')) {
@@ -407,7 +432,7 @@ test('R11 - sendChatMessageApi maps backend citations preserving excerpt, scores
 // Bổ sung các case biên: số 0 thực, chuỗi rỗng, 409/503 status
 // =================================================================
 test('R04 - Edge cases: real zero is preserved, string numeric parsed, invalid/empty is undefined', async () => {
-  const { fetchInBodyMeasurements } = await import('../src/lib/api.ts');
+  const { fetchInBodyMeasurements } = await import('../src/lib/api/measurements.ts');
 
   const restore = mockFetch(() =>
     jsonResponse({
@@ -439,7 +464,9 @@ test('R04 - Edge cases: real zero is preserved, string numeric parsed, invalid/e
 });
 
 test('R10 - 409 Consent and 503 Service Unavailable propagate descriptive errors', async () => {
-  const { fetchCheckIns, fetchMemoryFacts, ApiError } = await import('../src/lib/api.ts');
+  const { fetchCheckIns } = await import('../src/lib/api/checkins.ts');
+  const { fetchMemoryFacts } = await import('../src/lib/api/memory.ts');
+  const { ApiError } = await import('../src/lib/api/client.ts');
 
   // Check 409
   const restore409 = mockFetch(() => jsonResponse({ detail: 'Chưa đồng ý xử lý dữ liệu sức khỏe' }, 409));
@@ -478,10 +505,19 @@ test('R10 - 409 Consent and 503 Service Unavailable propagate descriptive errors
 // R10 Session Expiration: 401 clears token & dispatches event
 // =================================================================
 test('R10 - HTTP 401 clears access token and dispatches bodywise-auth-expired event', async () => {
-  const { authenticateAccount, hasAccessToken, fetchCheckIns, ApiError } = await import('../src/lib/api.ts');
+  const { authenticateAccount } = await import('../src/lib/api/auth.ts');
+  const { hasAccessToken, ApiError } = await import('../src/lib/api/client.ts');
+  const { fetchCheckIns } = await import('../src/lib/api/checkins.ts');
 
   let authExpiredEvents = 0;
   const originalWindow = globalThis.window;
+  const originalLocalStorage = globalThis.localStorage;
+  const storage = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, String(value)),
+    removeItem: (key) => storage.delete(key),
+  };
   globalThis.window = {
     dispatchEvent: (ev) => {
       if (ev && ev.type === 'bodywise-auth-expired') {
@@ -518,6 +554,8 @@ test('R10 - HTTP 401 clears access token and dispatches bodywise-auth-expired ev
     assert.equal(authExpiredEvents, 1, '401 must dispatch bodywise-auth-expired event');
   } finally {
     restoreLogin();
+    if (originalLocalStorage === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = originalLocalStorage;
     if (originalWindow === undefined) {
       delete globalThis.window;
     } else {
@@ -566,7 +604,7 @@ test('R05 Component - SafetyBanner renders urgent (alert) and medical_caution (s
 test('R11 Component - CitationsView renders excerpt, keeps [id], escapes HTML, blocks unsafe URLs', async () => {
   const React = await import('react');
   const { renderToStaticMarkup } = await import('react-dom/server');
-  const { sendChatMessageApi } = await import('../src/lib/api.ts');
+  const { sendChatMessageApi } = await import('../src/lib/api/chat.ts');
   const { default: CitationsView } = await import('../src/components/chat/CitationsView.tsx');
 
   const restore = mockFetch(() =>

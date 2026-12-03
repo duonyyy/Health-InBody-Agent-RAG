@@ -1,5 +1,25 @@
 # Lộ trình triển khai Health/InBody Agent RAG
 
+OCR MVP 2026-12-03: [Triển khai và kiểm chứng](../reports/OCR_MVP_IMPLEMENTATION_2026-12-03.md) — source và runtime Core/OCR/frontend đã cập nhật, Paddle thật đọc 7 field trên ảnh tổng hợp; chưa có nghiệm thu phiếu thật/browser E2E.
+
+OCR MVP 2026-12-02: [Kế hoạch nâng cấp sau khi đọc source](14-ocr-mvp-upgrade-plan-2026-12-02.md) — baseline OCR/gateway 25 test đạt, nhưng probe tái hiện nhận số do LLM tự tạo và nhầm số mục tiêu. Ưu tiên evidence từng field, màn hình đối chiếu và lưu ngày/chỉ số đúng; chưa sửa ứng dụng hoặc deploy OCR, chưa đánh giá phiếu thật.
+
+Hợp nhất batch validation 2026-11-25: Core/Agent dùng implementation thuần ở shared; bỏ helper Agent no-op, đồng bộ Compose limits. 634 full-suite test và 13 deployment-config test đạt; đã deploy, readiness 200, HTTP batch vượt ngưỡng 422 và RAG PBF có citation. [Báo cáo](../reports/SHARED_BATCH_VALIDATION_2026-11-25.md).
+
+Dọn code 2026-11-25: xóa Docker ignore cũ, helper ID và goal mẫu không consumer; giữ compatibility/demo còn dùng. 627 Python + 14 frontend test đạt, TypeScript/Compose/syntax đạt; không redeploy. Cleanup cache bị automatic approval review chặn. [Báo cáo](../reports/CODE_CLEANUP_2026-11-25.md).
+
+Kiểm tra evidence 2026-11-25: registry review y khoa trống, safety retrieval có dữ liệu nhưng không đủ điều kiện citation; sửa script benchmark ngừng công bố precision/recall giả từ heuristic. 49 regression đạt; frontend HTTP `/` 200, E2E auth chưa kiểm. [Báo cáo](../reports/RAG_EVIDENCE_CHECK_2026-11-25.md).
+
+Kiểm tra lại Ollama 2026-11-25: PBF và lịch tập từng timeout nay trả `ok` trong 2,19 và 1,29 giây; PBF có citation. Câu tiểu đường vẫn thiếu bằng chứng; chưa có benchmark P95 hoặc đánh giá y khoa độc lập. [Chi tiết](../reports/CORE_AGENT_INDEPENDENCE_2026-11-25.md).
+
+Tiến độ 2026-11-25: [Tách Core/Agent hoàn chỉnh](../reports/CORE_AGENT_INDEPENDENCE_2026-11-25.md) — Agent sở hữu graph, harness, LLM/RAG/tools; Core chỉ gọi HTTP, shared giữ safety/contract thuần. 623 test đạt; Core/Agent đã deploy local và readiness 200. HTTP thật còn câu InBody/lịch tập degraded sau ~50 giây do Ollama timeout; chưa đạt quality gate RAG/production.
+
+Tiến độ 2026-11-25 (dọn mã): đã loại 191 file của nền tảng/domain bán lẻ không dùng và dọn artifact cũ; giữ Health/Core boundary, dữ liệu và env. Bộ backend + Health đạt **586 test**, một warning Qdrant local; Compose/CLI/syntax đạt. Chi tiết ở [báo cáo tương thích](../reports/HEALTH_AGENT_COMPATIBILITY_2026-11-25.md#dọn-thành-phần-không-dùng). Chưa deploy stack Docker.
+
+Tiến độ 2026-11-25 (đợt tương thích): [Health Agent mặc định](../reports/HEALTH_AGENT_COMPATIBILITY_2026-11-25.md) — entrypoint/package/CLI/Compose dùng Health; hồi quy 585 đạt, 16 test boundary/entrypoint cuối đạt; HTTP standalone không mock đạt. Build Docker bị chặn DNS Docker Hub; chưa deploy stack và chưa nghiệm thu PostgreSQL/LLM/Qdrant thật.
+
+Tiến độ 2026-11-25: [Tách Core API và Health Agent](../reports/CORE_AGENT_SPLIT_2026-11-25.md) — source đã nối HTTP nội bộ, graph chuyển sang domain health_inbody; kiểm thử loopback và hồi quy đạt. Chưa build/deploy Docker, chưa nghiệm thu DB/LLM/Qdrant/browser thật.
+
 Tiến độ 2026-11-19: [Retrieval/resume đợt 3](../reports/upgrade-2026/retrieval-resume-phase3.md) **source-ready, chưa deploy**; raw-first, error/API, dedup/parent, pin xuyên query và resume có regression cô lập, toàn suite 478/478 đạt. Runtime thật và gate chất lượng corpus chưa chạy.
 
 Tiến độ 2026-11-19: [Độ tin cậy evidence và claim](../reports/upgrade-2026/reliability-phase2.md) — sửa trust boundary review và các ca hoán đổi giá trị ở source, có regression composer/cache và urgent trong process; registry thật rỗng, binding chunk và đánh giá độc lập còn thiếu. Chưa deploy.

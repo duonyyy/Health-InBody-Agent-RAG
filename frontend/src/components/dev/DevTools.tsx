@@ -12,7 +12,8 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { BackendHealth } from '@/types';
-import { checkBackendHealth, getAuthMode } from '@/lib/api';
+import { checkBackendHealth } from '@/lib/api/health';
+import { getAuthMode } from '@/lib/api/client';
 import { calculateBmi, calculateBmr, classifyBmiAsian } from '@/lib/classifiers';
 
 interface DevToolsProps {

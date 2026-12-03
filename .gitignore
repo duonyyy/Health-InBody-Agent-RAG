@@ -15,6 +15,7 @@ htmlcov/
 
 # Virtual environments
 .venv/
+.venv-health/
 venv/
 env/
 ENV/
@@ -71,6 +72,8 @@ valkey_data/
 worker_volume/
 backend/artifacts/
 backend/data/generated/
+api-core/artifacts/
+api-core/data/generated/
 
 # Embedding model weights and generated serving assets
 embed_serving/models/
@@ -86,6 +89,8 @@ dataset.txt
 !backend/data/train_qa_format.jsonl
 !backend/evals/*.jsonl
 !backend/evals/phase1/cases_v1.jsonl
+!api-core/data/train_qa_format.jsonl
+!agent-system/evals/*.jsonl
 data_pipeline/dataset/raw/**
 !data_pipeline/dataset/raw/README.md
 data_pipeline/dataset/processed/**
@@ -93,6 +98,13 @@ data_pipeline/dataset/processed/**
 data_pipeline/dataset/rag_documents/**
 !data_pipeline/dataset/rag_documents/README.md
 data_pipeline/logs/
+data-pipeline/dataset/raw/**
+!data-pipeline/dataset/raw/README.md
+data-pipeline/dataset/processed/**
+!data-pipeline/dataset/processed/README.md
+data-pipeline/dataset/rag_documents/**
+!data-pipeline/dataset/rag_documents/README.md
+data-pipeline/logs/
 
 # Keep small documentation/config placeholders tracked
 !data_pipeline/dataset/README.md

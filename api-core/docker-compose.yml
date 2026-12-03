@@ -1,0 +1,80 @@
+# Core has no provider, embedding or Qdrant credentials. Run with both env files.
+x-core-environment: &core-environment
+  AUTH_MODE: "${AUTH_MODE:-production}"
+  JWT_SIGNING_KEY: "${JWT_SIGNING_KEY:-}"
+  JWT_ISSUER: "${JWT_ISSUER:-bodywise-local}"
+  JWT_AUDIENCE: "${JWT_AUDIENCE:-bodywise-web}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}"
+  ENABLE_LEGACY_USER_ENDPOINTS: "${ENABLE_LEGACY_USER_ENDPOINTS:-false}"
+  ENABLE_PERSONALIZATION_DEBUG: "${ENABLE_PERSONALIZATION_DEBUG:-false}"
+  ENABLE_CORPUS_ADMIN_API: "${ENABLE_CORPUS_ADMIN_API:-false}"
+  REDIS_HOST: "${REDIS_HOST:-valkey-db}"
+  REDIS_PASSWORD: "${REDIS_PASSWORD:-}"
+  REDIS_PORT: "${REDIS_PORT:-6379}"
+  REDIS_DB: "${REDIS_DB:-0}"
+  DATABASE_URL: "${DATABASE_URL:?Set DATABASE_URL in api-core/.env}"
+  AGENT_SERVICE_URL: "${AGENT_SERVICE_URL:-http://health-agent:8100}"
+  AGENT_SERVICE_KEY: "${AGENT_SERVICE_KEY:-}"
+  AGENT_REQUEST_TIMEOUT_SECONDS: "${AGENT_REQUEST_TIMEOUT_SECONDS:-50}"
+  AGENT_MAX_REQUEST_TIMEOUT_SECONDS: "${AGENT_MAX_REQUEST_TIMEOUT_SECONDS:-55}"
+  FEATURE_OCR_UPLOAD: "${FEATURE_OCR_UPLOAD:-false}"
+  OCR_SERVICE_URL: "${OCR_SERVICE_URL:-http://ocr-paddle-api:18100}"
+  INTERNAL_SERVICE_KEY: "${INTERNAL_SERVICE_KEY:-}"
+  OCR_SERVICE_API_KEY: "${OCR_SERVICE_API_KEY:-}"
+  CHAT_RETENTION_DAYS: "${CHAT_RETENTION_DAYS:-7}"
+  CACHE_NAMESPACE: "${CACHE_NAMESPACE:-bodywise_core}"
+  CACHE_MEMORY_MAX_ENTRIES: "${CACHE_MEMORY_MAX_ENTRIES:-256}"
+  CACHE_REDIS_RETRY_SECONDS: "${CACHE_REDIS_RETRY_SECONDS:-5}"
+  API_WORKERS: "${API_WORKERS:-1}"
+  ALLOW_PUBLIC_EXPENSIVE_ENDPOINTS: "${ALLOW_PUBLIC_EXPENSIVE_ENDPOINTS:-false}"
+  CHAT_RATE_LIMIT_PER_MINUTE: "${CHAT_RATE_LIMIT_PER_MINUTE:-30}"
+  TASK_POLL_HOLD_SECONDS: "${TASK_POLL_HOLD_SECONDS:-10.0}"
+  SEARCH_TIMEOUT_SECONDS: "${SEARCH_TIMEOUT_SECONDS:-15.0}"
+  SUMMARIZE_TIMEOUT_SECONDS: "${SUMMARIZE_TIMEOUT_SECONDS:-25.0}"
+  INDEX_MAX_BATCH_DOCS: "${INDEX_MAX_BATCH_DOCS:-50}"
+  INDEX_MAX_BATCH_CHARS: "${INDEX_MAX_BATCH_CHARS:-250000}"
+  INDEXING_TIMEOUT_SECONDS: "${INDEXING_TIMEOUT_SECONDS:-45.0}"
+  HEALTH_PROBE_TIMEOUT_SECONDS: "${HEALTH_PROBE_TIMEOUT_SECONDS:-5.0}"
+  CELERY_QUEUE_EXPIRES_SECONDS: "${CELERY_QUEUE_EXPIRES_SECONDS:-55}"
+  INDEXING_RATE_LIMIT_PER_MINUTE: "${INDEXING_RATE_LIMIT_PER_MINUTE:-10}"
+  RATE_LIMIT_FAIL_CLOSED_IN_PRODUCTION: "${RATE_LIMIT_FAIL_CLOSED_IN_PRODUCTION:-true}"
+  CELERY_TASK_SOFT_TIME_LIMIT_SECONDS: "${CELERY_TASK_SOFT_TIME_LIMIT_SECONDS:-50}"
+  CELERY_TASK_TIME_LIMIT_SECONDS: "${CELERY_TASK_TIME_LIMIT_SECONDS:-60}"
+
+services:
+  chatbot-api:
+    build:
+      context: ..
+      dockerfile: api-core/Dockerfile
+    command: uvicorn bodywise_core.api.app:app --host 0.0.0.0 --port 8000 --workers 1 --log-level info
+    restart: unless-stopped
+    environment: *core-environment
+    networks: [internal-network]
+    ports:
+      - "${BACKEND_PORT_BINDING:-127.0.0.1:8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  chatbot-worker:
+    build:
+      context: ..
+      dockerfile: api-core/Dockerfile
+    command: celery -A bodywise_core.jobs.tasks.celery_app worker --loglevel=warning
+    restart: unless-stopped
+    environment: *core-environment
+    networks: [internal-network]
+  chatbot-scheduler:
+    build:
+      context: ..
+      dockerfile: api-core/Dockerfile
+    command: celery -A bodywise_core.jobs.tasks.celery_app beat --schedule=/tmp/memory-celerybeat --loglevel=info
+    restart: unless-stopped
+    environment: *core-environment
+    networks: [internal-network]
+
+networks:
+  internal-network:
+    name: internal-network
+    external: true

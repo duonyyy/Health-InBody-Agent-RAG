@@ -21,6 +21,8 @@ def verify_service_api_key(
     """Xác thực internal service key giữa chatbot backend và OCR service."""
     configured_key = settings.internal_service_key
     if not configured_key:
+        if settings.require_service_key:
+            raise HTTPException(status_code=503, detail='Chưa cấu hình xác thực OCR nội bộ.')
         return
 
     provided_key = x_internal_service_key
@@ -62,4 +64,5 @@ def get_inbody_service() -> InBodyOcrService:
         paddle=get_paddle_reader(),
         llm=get_ollama_client(),
         row_gap_px=settings.paddle_row_gap_px,
+        total_timeout_seconds=settings.total_timeout_seconds,
     )

@@ -5,7 +5,7 @@ import { Send, Loader2, Sparkles, PlusCircle } from 'lucide-react';
 import { ChatMessage } from '@/types';
 import MessageBubble from './MessageBubble';
 import QuickPrompts from './QuickPrompts';
-import { sendChatMessageApi } from '@/lib/api';
+import { sendChatMessageApi } from '@/lib/api/chat';
 
 interface ChatContainerProps {
   initialMessages?: ChatMessage[];

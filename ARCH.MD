@@ -1,3 +1,5 @@
+> Tài liệu lịch sử trước tách Core–Agent. Kiến trúc hiện hành: [docs/architecture.md](docs/architecture.md); lệnh chạy: [SETUP.md](SETUP.md).
+
 # Health/InBody Agentic RAG — Architecture
 
 > **Trạng thái:** P0/P1 backend beta, chưa phải production-ready.

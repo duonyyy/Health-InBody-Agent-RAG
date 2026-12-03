@@ -204,6 +204,12 @@ export interface OcrField {
   raw_text: string;
   page_number: number;
   confidence?: number | null;
+  evidence?: {
+    line_ids: string[];
+    bbox: [number, number, number, number];
+    text: string;
+    recognition_score: number;
+  } | null;
 }
 
 export interface OcrResult {

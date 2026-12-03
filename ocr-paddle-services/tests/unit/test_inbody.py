@@ -43,7 +43,7 @@ def test_two_stage_extraction_success():
     result = service.extract([PreparedImage(page_number=1, image_base64="a", image_bytes=b"dummy")])
 
     assert result.status == "needs_confirmation"
-    assert result.parser_version == "inbody-paddle-v1"
+    assert result.parser_version == "inbody-paddle-v2"
     assert result.extracted_fields["weight_kg"].value == 72.5
     assert "height_cm" in result.unresolved_fields
 

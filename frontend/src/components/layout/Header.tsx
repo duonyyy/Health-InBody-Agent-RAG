@@ -12,15 +12,7 @@ import {
   User,
 } from 'lucide-react';
 import { TabType } from './Sidebar';
-import {
-  getApiBaseUrl,
-  setApiBaseUrl,
-  getAuthMode,
-  getActiveUserId,
-  setActiveUserId,
-  isExplicitDemoMode,
-  setExplicitDemoMode,
-} from '@/lib/api';
+import { getApiBaseUrl, setApiBaseUrl, getAuthMode, getActiveUserId, setActiveUserId, isExplicitDemoMode, setExplicitDemoMode } from '@/lib/api/client';
 import { InBodyMeasurement } from '@/types';
 
 interface HeaderProps {

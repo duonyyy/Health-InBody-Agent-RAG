@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bodywise-shared"
+version = "0.1.0"
+requires-python = ">=3.10"
+description = "BodyWise wire contracts, deterministic safety and bounded I/O primitives"
+dependencies = ["pydantic>=2,<3", "requests>=2.31", "redis>=6.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "--import-mode=importlib"
+
+[tool.setuptools.packages.find]
+where = ["src"]

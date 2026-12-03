@@ -29,23 +29,24 @@ Hệ thống hiện là MVP đang được nâng lên Agent RAG beta. Không đ�
 
 | Thành phần | Vị trí | Vai trò |
 |---|---|---|
-| Backend | `backend/src/` | FastAPI, LangGraph Agent, tools, retrieval |
-| Agent graph | `backend/src/agents/graph.py` | Routing và orchestration |
-| LLM adapter | `backend/src/llm/client.py` | Ollama/OpenAI/custom provider |
-| Retrieval | `backend/src/rag/search.py` | Dense/BM25/hybrid search |
-| Qdrant | `backend/src/rag/qdrant/` | Vector collection và search |
-| Import | `backend/src/pipelines/import_data.py` | Validate, chunk, embed, upsert |
-| Embedding | `infra/embed_serving/` | BGE-M3 serving |
-| Frontend | `frontend/` | Next.js 16 Web UI (Chat, Dashboard, InBody OCR) |
-| Database | `infra/database/`, `backend/src/persistence/database.py` | PostgreSQL/personalization |
-| Cache/queue | Valkey + Celery | Cache và task bất đồng bộ |
-| Hạ tầng tập trung | `infra/` | Docker Compose quản lý Postgres, Qdrant, Valkey, Embedding |
+| Core API | `api-core/src/bodywise_core/` | FastAPI, auth/owner/consent, PostgreSQL, chat history và Celery |
+| Agent | `agent-system/src/bodywise_agent/` | HTTP nội bộ, graph, specialist và harness |
+| Agent graph | `agent-system/src/bodywise_agent/agents/graph.py` | Routing và orchestration |
+| LLM adapter | `agent-system/src/bodywise_agent/llm/client.py` | Provider và model từ env |
+| Retrieval | `agent-system/src/bodywise_agent/rag/` | Dense/BM25, provenance, corpus lifecycle |
+| Import | `agent-system/src/bodywise_agent/pipelines/import_data.py` | CLI import staging, input tường minh |
+| Shared | `shared/src/bodywise_shared/` | Contracts, safety thuần và bounded runtime primitives |
+| Pipeline | `data-pipeline/src/data_pipeline/` | Xử lý dữ liệu offline; không chạy trong Core |
+| Frontend | `frontend/` | Next.js gọi Core API |
+| Database | `infra/database/`, `api-core/src/bodywise_core/persistence/` | PostgreSQL/migrations và persistence |
+| Hạ tầng | `infra/` | PostgreSQL, Qdrant, Valkey và embedding service |
+| OCR | `ocr-paddle-services/` | Dịch vụ OCR độc lập, qua Core gateway |
 
 Các tài liệu bắt buộc đọc trước thay đổi lớn:
 
 1. `docs/implementation-roadmap/README.md`
-2. `docs/P0_TRUST_RAG_SAFETY_REPORT_2026-08-14.md`
-3. `docs/P1_PERSONALIZATION_REPORT.md`
+2. `docs/implementation-roadmap/00-p0-trust-rag-safety.md`
+3. `docs/implementation-roadmap/01-p1-progress-and-personalization.md`
 4. `SETUP.md`
 5. README của component đang sửa.
 
@@ -53,7 +54,7 @@ Các tài liệu bắt buộc đọc trước thay đổi lớn:
 
 ### 4.1 Model-agnostic
 
-- Không hard-code tên model trong `backend/src`.
+- Không hard-code tên model trong `agent-system/src/bodywise_agent`.
 - Provider, model và capability phải lấy từ biến môi trường.
 - Các biến hiện dùng:
   - `LLM_PROVIDER`;
@@ -191,8 +192,16 @@ Nếu repo có `.codegraph/`, dùng CodeGraph trước grep/read để hiểu ca
 PowerShell:
 
 ```powershell
-$env:PYTHONPATH=(Resolve-Path 'backend/src').Path
-python -m pytest backend/tests/unit -q -p no:cacheprovider
+# Môi trường Core riêng: không cài Agent.
+python -m pip install -e './shared[dev]' -e './api-core[dev]'
+python -m pytest api-core/tests/unit api-core/tests/integration shared/tests -q -p no:cacheprovider
+
+# Môi trường Agent riêng, Python 3.11.
+python -m pip install -e './shared[dev]' -e './agent-system[dev]'
+python -m pytest agent-system/tests shared/tests -q -p no:cacheprovider
+
+# Contract: môi trường riêng cài cả Core, Agent và data-pipeline.
+python -m pytest api-core/tests/contract data-pipeline/tests -q -p no:cacheprovider
 ```
 
 Các fast-path phải mock LLM/retrieval thành hàm gây lỗi để chứng minh chúng không bị gọi.
@@ -200,14 +209,15 @@ Các fast-path phải mock LLM/retrieval thành hàm gây lỗi để chứng mi
 ### Syntax
 
 ```powershell
-python -m py_compile backend/src/api/app.py backend/src/agents/graph.py backend/src/llm/client.py backend/src/jobs/tasks.py
+python -m py_compile api-core/src/bodywise_core/api/app.py agent-system/src/bodywise_agent/agents/graph.py agent-system/src/bodywise_agent/llm/client.py api-core/src/bodywise_core/jobs/tasks.py
 ```
 
 ### Compose validation
 
 ```powershell
-docker compose --env-file backend/.env -f infra/docker-compose.infra.yml config --quiet
-docker compose --env-file backend/.env -f backend/docker-compose.yml config --quiet
+docker compose --env-file api-core/.env -f infra/docker-compose.infra.yml config --quiet
+docker compose --env-file api-core/.env --env-file config/.env.health-agent -f api-core/docker-compose.yml config --quiet
+docker compose --env-file api-core/.env --env-file config/.env.health-agent -f agent-system/docker-compose.yml config --quiet
 docker compose --env-file infra/embed_serving/.env.serving -f infra/embed_serving/docker-compose.serving.yml config --quiet
 docker compose --env-file frontend/.env -f frontend/docker-compose.yml config --quiet
 ```

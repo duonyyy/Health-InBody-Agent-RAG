@@ -1,0 +1,14 @@
+# Default Health/InBody runtime; business DB and retail dependencies are excluded.
+bodywise-shared==0.1.0
+fastapi==0.112.2
+uvicorn==0.30.6
+requests>=2.31.0
+qdrant-client==1.19.1
+langchain-core==0.2.43
+langchain-text-splitters==0.2.4
+langgraph>=0.2.0,<0.3.0
+openai>=1.56.1
+redis>=6.1.0
+cohere>=5.9.0
+tavily-python>=0.3.0
+python-dotenv>=1.0,<2

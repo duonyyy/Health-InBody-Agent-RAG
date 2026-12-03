@@ -9,6 +9,17 @@ services:
       OLLAMA_TIMEOUT_SECONDS: ${OCR_OLLAMA_TIMEOUT_SECONDS:-45}
       PADDLE_LANG: ${PADDLE_LANG:-en}
       PADDLE_USE_GPU: ${PADDLE_USE_GPU:-false}
+      PADDLE_MIN_CONFIDENCE: ${PADDLE_MIN_CONFIDENCE:-0.5}
+      PADDLE_ROW_GAP_PX: ${PADDLE_ROW_GAP_PX:-12}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      MAX_IMAGE_SIDE: ${MAX_IMAGE_SIDE:-1800}
+      MAX_PDF_PAGES: ${MAX_PDF_PAGES:-2}
+      PDF_DPI: ${PDF_DPI:-180}
+      OCR_ENABLE_PDF: ${OCR_ENABLE_PDF:-false}
+      OCR_PDF_TIMEOUT_SECONDS: ${OCR_PDF_TIMEOUT_SECONDS:-15}
+      OCR_TOTAL_TIMEOUT_SECONDS: ${OCR_TOTAL_TIMEOUT_SECONDS:-80}
+      OCR_REQUIRE_SERVICE_KEY: "true"
+      OCR_NUM_PREDICT: ${OCR_NUM_PREDICT:-800}
       INTERNAL_SERVICE_KEY: ${INTERNAL_SERVICE_KEY:-${OCR_SERVICE_API_KEY:-}}
     expose:
       - "18100"
@@ -18,11 +29,11 @@ services:
       - internal-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:18100/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:18100/ready')"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s
+      start_period: 120s
 
 networks:
   internal-network:

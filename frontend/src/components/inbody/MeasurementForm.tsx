@@ -3,14 +3,14 @@
 import React, { useState } from 'react';
 import { PlusCircle, Calculator, Check, AlertCircle } from 'lucide-react';
 import { InBodyMeasurement } from '@/types';
-import { calculateBmi, calculateBmr, classifyBmiAsian } from '@/lib/classifiers';
+import { calculateBmi, classifyBmiAsian } from '@/lib/classifiers';
 
 interface MeasurementFormProps {
   onSave: (meas: Partial<InBodyMeasurement>) => Promise<void>;
   defaultHeight?: number;
 }
 
-export default function MeasurementForm({ onSave, defaultHeight = 172 }: MeasurementFormProps) {
+export default function MeasurementForm({ onSave, defaultHeight }: MeasurementFormProps) {
   const [date, setDate] = useState(() => {
     try {
       return new Date().toISOString().split('T')[0];
@@ -18,12 +18,12 @@ export default function MeasurementForm({ onSave, defaultHeight = 172 }: Measure
       return '2026-10-26';
     }
   });
-  const [height, setHeight] = useState(defaultHeight);
-  const [weight, setWeight] = useState<number | ''>(72.4);
-  const [smm, setSmm] = useState<number | ''>(33.8);
-  const [bfm, setBfm] = useState<number | ''>(14.1);
-  const [pbf, setPbf] = useState<number | ''>(19.5);
-  const [vfl, setVfl] = useState<number | ''>(6);
+  const [height, setHeight] = useState<number | ''>(defaultHeight ?? '');
+  const [weight, setWeight] = useState<number | ''>('');
+  const [smm, setSmm] = useState<number | ''>('');
+  const [bfm, setBfm] = useState<number | ''>('');
+  const [pbf, setPbf] = useState<number | ''>('');
+  const [vfl, setVfl] = useState<number | ''>('');
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -33,7 +33,6 @@ export default function MeasurementForm({ onSave, defaultHeight = 172 }: Measure
   const weightNum = typeof weight === 'number' ? weight : 0;
   const heightNum = typeof height === 'number' ? height : 0;
   const currentBmi = calculateBmi(weightNum, heightNum);
-  const currentBmr = weightNum > 0 && heightNum > 0 ? calculateBmr(weightNum, heightNum, 27, 'male') : 0;
   const bmiClassification = classifyBmiAsian(currentBmi);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -64,7 +63,6 @@ export default function MeasurementForm({ onSave, defaultHeight = 172 }: Measure
         percent_body_fat: pbfVal,
         visceral_fat_level: vflVal,
         bmi: currentBmi,
-        bmr_kcal: currentBmr,
         notes: notes.trim(),
         source_type: 'manual_confirmed',
         confirmed_by_user: true,
@@ -142,7 +140,7 @@ export default function MeasurementForm({ onSave, defaultHeight = 172 }: Measure
               type="number"
               step="0.5"
               value={height}
-              onChange={(e) => setHeight(Number(e.target.value))}
+              onChange={(e) => setHeight(e.target.value === '' ? '' : Number(e.target.value))}
               placeholder="172"
               className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 text-xs focus:bg-white focus:outline-none focus:border-teal-600 font-mono"
               required

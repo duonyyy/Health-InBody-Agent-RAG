@@ -25,17 +25,10 @@ import {
   SafetyResult,
 } from '@/types';
 import SafetyBanner from '@/components/chat/SafetyBanner';
-import {
-  fetchUserProfile,
-  fetchCurrentGoal,
-  saveCurrentGoal,
-  saveUserProfile,
-  fetchCheckIns,
-  saveCheckIn,
-  fetchMemoryFacts,
-  updateMemoryFactStatus,
-  deleteMemoryFact,
-} from '@/lib/api';
+import { fetchUserProfile, saveUserProfile } from '@/lib/api/profile';
+import { fetchCurrentGoal, saveCurrentGoal } from '@/lib/api/goals';
+import { fetchCheckIns, saveCheckIn } from '@/lib/api/checkins';
+import { fetchMemoryFacts, updateMemoryFactStatus, deleteMemoryFact } from '@/lib/api/memory';
 
 interface ProfileAndGoalsProps {
   onProfileSaved?: () => void;

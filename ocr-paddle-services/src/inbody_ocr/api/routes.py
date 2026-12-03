@@ -1,8 +1,10 @@
 """FastAPI HTTP routes for InBody OCR Paddle Service."""
 
 import logging
+import threading
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from inbody_ocr.api.dependencies import (
@@ -20,21 +22,30 @@ from inbody_ocr.inbody.schemas import InBodyResponse
 
 logger = logging.getLogger(__name__)
 app = FastAPI(title="InBody OCR Paddle Service", version="1.0.0")
+_processing = threading.Lock()
 
 
 @app.get("/health")
-def health(
-    ollama_client: OllamaClient = Depends(get_ollama_client),
+def health() -> dict:
+    """Process liveness: never initialize/download models here."""
+    return {'status': 'ok'}
+
+
+@app.get('/ready')
+def ready(
     paddle_reader: PaddleOcrReader = Depends(get_paddle_reader),
-) -> dict:
-    reachable, available, _ = ollama_client.health()
+    settings: Settings = Depends(get_settings),
+):
     paddle_ok = paddle_reader.is_available()
-    ok = reachable and available and paddle_ok
-    return {
+    key_ok = not settings.require_service_key or bool(settings.internal_service_key)
+    ok = paddle_ok and key_ok
+    return JSONResponse(status_code=200 if ok else 503, content={
         "status": "ok" if ok else "degraded",
-        "model_available": available,
         "paddle_ready": paddle_ok,
-    }
+        'auth_configured': key_ok,
+        'extraction_mode': 'grounded-labels',
+        'pdf_enabled': settings.enable_pdf,
+    })
 
 
 @app.post("/ocr/inbody", response_model=InBodyResponse, dependencies=[Depends(verify_service_api_key)])
@@ -43,13 +54,16 @@ async def ocr_inbody(
     settings: Settings = Depends(get_settings),
     inbody_service: InBodyOcrService = Depends(get_inbody_service),
 ) -> InBodyResponse:
+    acquired = _processing.acquire(blocking=False)
     try:
+        if not acquired:
+            raise HTTPException(status_code=429, detail='OCR đang xử lý một phiếu khác; vui lòng thử lại sau.')
         content = await file.read(settings.max_upload_bytes + 1)
-        if not content or len(content) > settings.max_upload_bytes:
-            raise FileValidationError("File rỗng hoặc vượt giới hạn dung lượng.")
+        if len(content) > settings.max_upload_bytes:
+            raise HTTPException(status_code=413, detail='File vượt giới hạn dung lượng.')
+        if not content:
+            raise FileValidationError('File rỗng.')
         images = await run_in_threadpool(prepare_upload_images, content, file.filename, settings)
-        if not settings.ollama_model:
-            raise OllamaModelNotFoundError("Chưa cấu hình model LLM bóc tách văn bản.")
         return await run_in_threadpool(inbody_service.extract, images)
     except FileValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -57,10 +71,12 @@ async def ocr_inbody(
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except OllamaModelNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except OllamaTimeoutError as exc:
+    except (OllamaTimeoutError, TimeoutError) as exc:
         raise HTTPException(status_code=504, detail="OCR quá thời gian chờ.") from exc
     except (OllamaError, PaddleOcrError) as exc:
-        logger.warning("OCR processing error: %s", exc)
+        logger.warning("OCR processing failed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Dịch vụ OCR tạm thời không khả dụng.") from exc
     finally:
+        if acquired:
+            _processing.release()
         await file.close()

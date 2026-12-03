@@ -37,24 +37,24 @@ export function classifyBmiAsian(bmi?: number | null): ClassificationResult {
       progressPercent: Math.min(100, Math.max(10, (bmi / 18.5) * 35)),
       status: 'warning',
     };
-  } else if (bmi <= 22.9) {
+  } else if (bmi < 23) {
     return {
-      label: 'Chuẩn bình thường (18.5 - 22.9)',
+      label: 'Chuẩn bình thường (18.5 ≤ BMI < 23)',
       color: '#10b981',
       bgColor: '#ecfdf5',
       borderColor: '#6ee7b7',
       badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
-      progressPercent: 35 + ((bmi - 18.5) / (22.9 - 18.5)) * 30, // 35% - 65%
+      progressPercent: 35 + ((bmi - 18.5) / (23 - 18.5)) * 30, // 35% - 65%
       status: 'safe',
     };
-  } else if (bmi <= 24.9) {
+  } else if (bmi < 25) {
     return {
-      label: 'Tiền béo phì (23.0 - 24.9)',
+      label: 'Tiền béo phì (23 ≤ BMI < 25)',
       color: '#f59e0b',
       bgColor: '#fffbeb',
       borderColor: '#fcd34d',
       badgeClass: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
-      progressPercent: 65 + ((bmi - 23.0) / (24.9 - 23.0)) * 18, // 65% - 83%
+      progressPercent: 65 + ((bmi - 23.0) / (25 - 23.0)) * 18, // 65% - 83%
       status: 'warning',
     };
   } else {
@@ -247,7 +247,7 @@ export function classifyPbf(
 export function calculateBmi(weightKg?: number, heightCm?: number): number | undefined {
   if (!weightKg || !heightCm || heightCm <= 0) return undefined;
   const heightM = heightCm / 100;
-  return Number((weightKg / (heightM * heightM)).toFixed(1));
+  return Number((weightKg / (heightM * heightM)).toFixed(2));
 }
 
 /**

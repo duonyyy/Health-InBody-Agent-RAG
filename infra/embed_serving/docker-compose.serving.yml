@@ -7,6 +7,8 @@ services:
       context: .
       dockerfile: Dockerfile.cpu-serving
     container_name: health-embedding-api
+    networks:
+      - internal-network
     restart: unless-stopped
     ports:
       - "127.0.0.1:5001:5000"
@@ -26,3 +28,8 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+networks:
+  internal-network:
+    external: true
+    name: internal-network

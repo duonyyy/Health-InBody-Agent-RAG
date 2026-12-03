@@ -1,0 +1,15 @@
+**
+!agent-system/
+!agent-system/src
+!agent-system/src/**
+!agent-system/pyproject.toml
+!agent-system/README.md
+!agent-system/requirements.txt
+!shared
+!shared/**
+**/__pycache__
+**/*.pyc
+**/.env*
+**/*.egg-info
+**/build
+**/tests

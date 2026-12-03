@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { Search, FileText, Filter, AlertCircle, RefreshCw, BookOpen, Layers } from 'lucide-react';
 import { Citation } from '@/types';
-import { searchCorpusApi } from '@/lib/api';
+import { searchCorpusApi } from '@/lib/api/search';
 
 export default function CorpusSearch() {
   const [query, setQuery] = useState('');

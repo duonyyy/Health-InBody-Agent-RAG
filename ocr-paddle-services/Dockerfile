@@ -3,8 +3,9 @@ FROM python:3.10-slim AS builder
 WORKDIR /build
 RUN python -m venv /opt/venv
 COPY pyproject.toml .
+COPY constraints-py310.txt .
 COPY src ./src
-RUN /opt/venv/bin/pip install --no-cache-dir .
+RUN /opt/venv/bin/pip install --no-cache-dir -c constraints-py310.txt .
 
 FROM python:3.10-slim
 

@@ -17,6 +17,10 @@ class Settings(BaseModel):
     max_pdf_pages: int = Field(default=2, ge=1, le=10)
     pdf_dpi: int = Field(default=180, ge=72, le=300)
     max_image_side: int = Field(default=1800, ge=512, le=4096)
+    enable_pdf: bool = False
+    pdf_timeout_seconds: int = Field(default=15, ge=1, le=60)
+    total_timeout_seconds: int = Field(default=80, ge=5, le=90)
+    require_service_key: bool = False
 
     # PaddleOCR configuration
     paddle_lang: str = "en"
@@ -53,6 +57,10 @@ def get_settings() -> Settings:
         max_pdf_pages=int(os.getenv("MAX_PDF_PAGES", "2")),
         pdf_dpi=int(os.getenv("PDF_DPI", "180")),
         max_image_side=int(os.getenv("MAX_IMAGE_SIDE", "1800")),
+        enable_pdf=os.getenv('OCR_ENABLE_PDF', 'false').lower() in {'1', 'true', 'yes'},
+        pdf_timeout_seconds=int(os.getenv('OCR_PDF_TIMEOUT_SECONDS', '15')),
+        total_timeout_seconds=int(os.getenv('OCR_TOTAL_TIMEOUT_SECONDS', '80')),
+        require_service_key=os.getenv('OCR_REQUIRE_SERVICE_KEY', 'false').lower() in {'1', 'true', 'yes'},
         paddle_lang=os.getenv("PADDLE_LANG", "en"),
         paddle_use_gpu=os.getenv("PADDLE_USE_GPU", "false").lower() in {"1", "true", "yes"},
         paddle_min_confidence=float(os.getenv("PADDLE_MIN_CONFIDENCE", "0.5")),

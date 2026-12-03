@@ -1,0 +1,5 @@
+# PaddleOCR 2.x runs with NumPy 1.x; newer OpenCV wheels require NumPy 2.
+# Keep all distributions providing cv2 on the same release.
+opencv-python==4.11.0.86
+opencv-contrib-python==4.11.0.86
+opencv-python-headless==4.11.0.86

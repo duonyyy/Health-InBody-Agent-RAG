@@ -22,11 +22,7 @@ import ProgressChart from './ProgressChart';
 import MeasurementForm from './MeasurementForm';
 import MeasurementHistoryTable from './MeasurementHistoryTable';
 import OcrScanner from './OcrScanner';
-import {
-  fetchInBodyMeasurements,
-  saveInBodyMeasurement,
-  deleteInBodyMeasurement,
-} from '@/lib/api';
+import { fetchInBodyMeasurements, saveInBodyMeasurement, deleteInBodyMeasurement } from '@/lib/api/measurements';
 import { classifyBmiAsian, classifyPbf, classifyVisceralFat } from '@/lib/classifiers';
 
 interface InBodyDashboardProps {
@@ -349,13 +345,13 @@ export default function InBodyDashboard({
 
       {subTab === 'manual' && (
         <div className="animate-in fade-in">
-          <MeasurementForm onSave={handleSave} defaultHeight={latest?.height_cm || 170} />
+          <MeasurementForm onSave={handleSave} defaultHeight={latest?.height_cm ?? profile?.height_cm ?? undefined} />
         </div>
       )}
 
       {subTab === 'ocr' && (
         <div className="animate-in fade-in">
-          <OcrScanner onSaveOcrResult={handleSave} />
+          <OcrScanner onSaveOcrResult={handleSave} onSwitchToManual={() => setSubTab('manual')} />
         </div>
       )}
 

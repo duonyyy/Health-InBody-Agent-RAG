@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "npx tsx --test tests/regression-r04-r05-r10-r11.test.mjs"
+    "test": "npx tsx --test tests/*.test.mjs"
   },
   "dependencies": {
     "clsx": "^2.1.1",

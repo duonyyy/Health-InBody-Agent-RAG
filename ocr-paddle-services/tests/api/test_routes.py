@@ -15,11 +15,11 @@ def test_http_health_check():
     app.dependency_overrides[routes.get_paddle_reader] = lambda: SimpleNamespace(is_available=lambda: True)
     try:
         client = TestClient(app)
-        res = client.get("/health")
+        assert client.get('/health').json() == {'status': 'ok'}
+        res = client.get("/ready")
         assert res.status_code == 200
         data = res.json()
         assert data["status"] == "ok"
-        assert data["model_available"] is True
         assert data["paddle_ready"] is True
     finally:
         app.dependency_overrides.clear()
@@ -98,6 +98,30 @@ def test_internal_service_key_authentication():
             headers={"Authorization": f"Bearer {secret_key}"},
         )
         assert res_valid_bearer.status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_readiness_fails_when_paddle_unavailable_but_liveness_does_not_load_models():
+    def unavailable():
+        return SimpleNamespace(is_available=lambda: False)
+    app.dependency_overrides[routes.get_paddle_reader] = unavailable
+    try:
+        client = TestClient(app)
+        assert client.get('/health').status_code == 200
+        response = client.get('/ready')
+        assert response.status_code == 503
+        assert response.json()['paddle_ready'] is False
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_required_internal_key_missing_configuration_fails_closed():
+    app.dependency_overrides[routes.get_settings] = lambda: Settings(require_service_key=True)
+    app.dependency_overrides[routes.get_inbody_service] = lambda: SimpleNamespace(extract=lambda _: (_ for _ in ()).throw(AssertionError('called')))
+    try:
+        response = TestClient(app).post('/ocr/inbody', files={'file':('report.png', b'synthetic')})
+        assert response.status_code == 503
     finally:
         app.dependency_overrides.clear()
 

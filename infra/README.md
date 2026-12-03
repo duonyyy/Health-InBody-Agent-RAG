@@ -2,8 +2,8 @@
 
 Thư mục `infra/` đóng gói toàn bộ hạ tầng kỹ thuật (Data Stores, Vector Database, Cache/Queue Broker, Embedding Serving, LLM Runtime và Monitoring/Observability) phục vụ cho hệ thống **Health/InBody Multi-Agent RAG**.
 
-Theo chuẩn kiến trúc Enterprise AI Monorepo, tầng hạ tầng được tách biệt hoàn toàn khỏi tầng ứng dụng (`backend/`, `frontend/`, `ocr-services/`) để đảm bảo:
-1. **Cô lập vòng đời (Lifecycle Isolation):** Rebuild hoặc restart backend/frontend không làm ảnh hưởng đến dữ liệu đang chạy trong Database, Vector Store và Cache.
+Theo chuẩn kiến trúc Enterprise AI Monorepo, tầng hạ tầng được tách biệt hoàn toàn khỏi tầng ứng dụng (`api-core/`, `frontend/`, `ocr-services/`) để đảm bảo:
+1. **Cô lập vòng đời (Lifecycle Isolation):** Rebuild hoặc restart api-core/frontend không làm ảnh hưởng đến dữ liệu đang chạy trong Database, Vector Store và Cache.
 2. **Khởi tạo một chạm (Single Command Bootstrap):** Chỉ cần một lệnh compose duy nhất để dựng toàn bộ hạ tầng nền tảng.
 3. **Mạng nội bộ đồng nhất (`internal-network`):** Các container dùng service DNS trong bridge network; mạng này không thay thế xác thực hoặc firewall của shared deployment.
 
@@ -14,7 +14,7 @@ Theo chuẩn kiến trúc Enterprise AI Monorepo, tầng hạ tầng được t�
 ```text
 infra/
 ├── docker-compose.infra.yml          # Cụm hạ tầng lõi (Postgres, Qdrant, Valkey, BGE-M3)
-├── (env dùng chung: ../backend/.env)  # POSTGRES_* và volume names, xem SETUP.md
+├── (env dùng chung: ../api-core/.env)  # POSTGRES_* và volume names, xem SETUP.md
 │
 ├── database/                         # [RDBMS] PostgreSQL 16 (Users, Personalization, Memory)
 │   ├── init.sql                      # DDL cài mới (12 bảng nghiệp vụ + ledger)
@@ -64,16 +64,16 @@ infra/
 
 ## 3. Hướng dẫn vận hành
 
-Theo [SETUP.md](../SETUP.md), tạo hoặc bổ sung backend/.env, giữ credential của volume cũ. Dùng duy nhất file đó cho infra/backend để POSTGRES_* và DATABASE_URL không lệch nhau. POSTGRES_PASSWORD bắt buộc, không còn fallback password cố định. CLI --env-file dùng cho nội suy; environment của shell có thể ghi đè nó. Không xuất compose config đầy đủ ra report/log.
+Theo [SETUP.md](../SETUP.md), tạo hoặc bổ sung api-core/.env, giữ credential của volume cũ. Dùng duy nhất file đó cho infra/backend để POSTGRES_* và DATABASE_URL không lệch nhau. POSTGRES_PASSWORD bắt buộc, không còn fallback password cố định. CLI --env-file dùng cho nội suy; environment của shell có thể ghi đè nó. Không xuất compose config đầy đủ ra report/log.
 
 Postgres/Qdrant/Valkey/embedding host port trong stack chính và standalone embedding bind 127.0.0.1. Container vẫn gọi postgres-db:5432, qdrant-db:6333, valkey-db:6379, embedding-api:5000. Kiểm tra runtime binding bằng compose port/inspect sau triển khai; config hợp lệ chưa chứng minh port thực. Không tự thêm auth Qdrant/Valkey hoặc đổi role password trên volume cũ trong hotfix này. Stack monitoring/Ollama tùy chọn không thuộc thay đổi bind của stack chính và cần review riêng trước khi public.
 
 ### Khởi động cụm hạ tầng chính
 ```powershell
-docker compose --env-file backend/.env -f infra/docker-compose.infra.yml config --quiet
-docker compose --env-file backend/.env -f infra/docker-compose.infra.yml up -d postgres-db qdrant-db valkey-db
+docker compose --env-file api-core/.env -f infra/docker-compose.infra.yml config --quiet
+docker compose --env-file api-core/.env -f infra/docker-compose.infra.yml up -d postgres-db qdrant-db valkey-db
 # Chỉ khi model BGE-M3 đã chuẩn bị:
-docker compose --env-file backend/.env -f infra/docker-compose.infra.yml up --build -d embedding-api
+docker compose --env-file api-core/.env -f infra/docker-compose.infra.yml up --build -d embedding-api
 ```
 
 ### Kiểm tra sức khỏe các dịch vụ
@@ -85,7 +85,7 @@ Invoke-WebRequest http://localhost:6333/healthz  # Qdrant: ok
 ### Tùy chọn: Chạy thêm mô hình nhúng trên GPU (NVIDIA CUDA)
 ```powershell
 docker compose `
-  --env-file backend/.env `
+  --env-file api-core/.env `
   -f infra/docker-compose.infra.yml `
   -f infra/embed_serving/docker-compose.gpu.yml `
   up -d
@@ -99,6 +99,6 @@ Truy cập `http://localhost:3000` để xem Dashboard.
 
 ### Tắt cụm hạ tầng
 ```powershell
-docker compose --env-file backend/.env -f infra/docker-compose.infra.yml down
+docker compose --env-file api-core/.env -f infra/docker-compose.infra.yml down
 ```
 > Lệnh `down` giải phóng các container và mạng `internal-network`, các Docker named volume (`postgres_data`, `qdrant_volume`, `valkey_data`) được giữ nguyên, bảo toàn toàn bộ dữ liệu.

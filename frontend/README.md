@@ -134,7 +134,7 @@ frontend/
 │   │   └── dev/
 │   │       └── DevTools.tsx          # Ping health & Sandbox thử nghiệm công cụ
 │   ├── lib/
-│   │   ├── api.ts                    # Client gọi API FastAPI, timeout, error fallback
+│   │   ├── api/                      # client, auth, chat, profile, goals, measurements, OCR, checkins, memory, search
 │   │   ├── classifiers.ts            # Phân loại WHO Châu Á (BMI, PBF, Visceral Fat)
 │   │   └── mockData.ts               # Dữ liệu mẫu chuẩn thể trạng người Việt
 │   └── types/

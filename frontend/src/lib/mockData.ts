@@ -1,4 +1,4 @@
-import { InBodyMeasurement, UserProfile, UserGoal, CheckInLog, MemoryProposal } from '@/types';
+import { InBodyMeasurement, UserProfile, CheckInLog, MemoryProposal } from '@/types';
 
 export const INITIAL_PROFILE: UserProfile = {
   user_id: 'demo-user',
@@ -12,15 +12,6 @@ export const INITIAL_PROFILE: UserProfile = {
   acknowledged_disclaimer: true,
   created_at: '2026-06-01T08:00:00Z',
   updated_at: '2026-10-20T10:30:00Z',
-};
-
-export const INITIAL_GOAL: UserGoal = {
-  target_weight_kg: 70.0,
-  target_body_fat_pct: 16.5,
-  target_skeletal_muscle_kg: 34.5,
-  target_date: '2026-12-31',
-  primary_goal: 'muscle_gain',
-  notes: 'Tập trung tăng cơ nạc (hypertrophy) và duy trì tỷ lệ mỡ dưới 17% đón Tết.',
 };
 
 export const INITIAL_MEASUREMENTS: InBodyMeasurement[] = [

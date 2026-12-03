@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { BackendHealth } from '@/types';
 import { BrandLogo } from '@/components/branding/BrandLogo';
-import { getAuthMode, getActiveUserId, isExplicitDemoMode } from '@/lib/api';
+import { getAuthMode, getActiveUserId, isExplicitDemoMode } from '@/lib/api/client';
 
 export type TabType = 'chat' | 'inbody' | 'profile' | 'search' | 'dev';
 
