@@ -112,6 +112,7 @@ data-pipeline/logs/
 !data_pipeline/utils/README.md
 
 # Local test/runtime reports
+/docs/
 test-results/
 coverage.xml
 *.zip

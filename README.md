@@ -35,11 +35,8 @@ Người dùng xác nhận trước khi fact được sử dụng. Không dùng 
 [SETUP.md](SETUP.md) là runbook khởi chạy. Đọc preflight job/corpus trước recreate;
 không đổi Docker project name hoặc xóa volume để xử lý lỗi đường dẫn.
 
-- [Kiến trúc hiện hành](docs/architecture.md).
-- [Kế hoạch cải tạo và tiến độ](docs/implementation-roadmap/13-project-rehabilitation-plan-2026-11-25.md).
-- [Quality gate](docs/implementation-roadmap/README.md).
-- [Báo cáo cải tạo 02/12/2026](docs/reports/PROJECT_REHABILITATION_2026-12-02.md).
-- [Danh mục tài liệu](docs/README.md).
+Tài liệu kiến trúc, kế hoạch, quality gate và báo cáo được giữ riêng trong thư mục
+`docs/` của workspace nội bộ; thư mục này không được xuất bản lên GitHub.
 
 Phân biệt source đã sửa, test trong process, image đã build và runtime HTTP đã nhận
 code mới. Kết quả retrieval/citation tự chấm hoặc một lượt smoke không chứng minh
